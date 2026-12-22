@@ -544,6 +544,24 @@ router.post(
  */
 router.get("/users/list", ProductController.listAll);
 
+function requireAdmin(req, res, next) {
+
+  if (req.user?.role !== "ADMIN") {
+
+    return res.status(403).json({
+
+      success: false,
+
+      message: "Acesso exclusivo para administradores."
+
+    });
+
+  }
+
+  return next();
+
+}
+
 /**
  * @swagger
  * /products/audit/logs:
@@ -618,7 +636,17 @@ router.get("/users/list", ProductController.listAll);
  *       401:
  *         description: Token inválido ou não informado
  */
-router.get("/audit/logs", (req, res) => ProductController.listAudit(req, res));
+// Rota protegida
+
+router.get(
+
+  "/audit/logs",
+
+  requireAdmin,
+
+  (req, res) => ProductController.listAudit(req, res)
+
+);
 
 /**
  * @swagger
