@@ -1,4 +1,4 @@
-const API_URL = "https://essenzaintimasapi.onrender.com";
+const API_URL = "https://essenzaintimasapi.vercel.app";
 const corsWhiteList = {
   development: [
     "http://127.0.0.1:5500",
