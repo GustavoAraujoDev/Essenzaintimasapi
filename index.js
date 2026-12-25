@@ -38,6 +38,7 @@ const CancelarVendaPDVUseCase = require("./application/use-cases/CancelarVendaPD
 const VendaRepositoryMongo = require(
   "./infra/repositories/VendaRepositoryMongo"
 );
+const { globalRateLimit } = require("./interfaces/http/middlewares/rate-limit.middleware");
 const VendaModel = VendaRepositoryMongo.VendaModel;
 const { eventDispatcher } = require("./bootstrap/container");
 // Importe também o repositório e o caso de uso de cancelamento
@@ -118,6 +119,9 @@ const app = express();
 // A confiança nos proxies deve corresponder
 // à cadeia real de encaminhamento.
 app.set("trust proxy", 1);
+
+// Proteção geral da API
+app.use(globalRateLimit);
 
 /**
  * =========================
