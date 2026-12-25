@@ -110,6 +110,15 @@ const httpRequestDurationMicroseconds = new client.Histogram({
  */
 const app = express();
 
+// ==============================
+// CONFIGURAÇÃO DE PROXY
+// ==============================
+
+// A API está hospedada na Vercel.
+// A confiança nos proxies deve corresponder
+// à cadeia real de encaminhamento.
+app.set("trust proxy", 1);
+
 /**
  * =========================
  * Middlewares globais
