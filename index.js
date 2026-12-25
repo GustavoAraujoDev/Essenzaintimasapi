@@ -152,6 +152,16 @@ app.use((req, res, next) => {
  * =========================
  */
 
+app.get("/debug/ip", (req, res) => {
+  res.json({
+    ip: req.ip,
+    socketIp: req.socket.remoteAddress,
+    forwardedFor: req.headers["x-forwarded-for"],
+    realIp: req.headers["x-real-ip"],
+    ips: req.ips
+  });
+});
+
 // ✅ Healthcheck
 app.get("/health", (req, res) => {
   res.status(200).json({
