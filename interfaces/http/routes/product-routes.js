@@ -11,6 +11,7 @@ const { UserRepositoryMongo } = require( "../../../infra/repositories/UserReposi
 const MembershipRepositoryMongo = require("../../../infra/repositories/MembershipRepositoryMongo");
 const userRepository = new UserRepositoryMongo();
 const membershipRepository = new MembershipRepositoryMongo();
+const { loginRateLimit } = require("../middlewares/rate-limit.middleware");
 
 const authMiddleware = AuthMiddleware(
   jwtService,
@@ -35,8 +36,14 @@ const TableStatus = require("../../../infra/repositories/TableStatusRepositoryMo
  * @swagger
  * /products/auth/login:
  *   post:
- *     summary: Login do usuário
- *     tags: [Produtos]
+ *     summary: Autenticar usuário
+ *     description: |
+ *       Realiza a autenticação do usuário na plataforma PraFood.
+ *       Em caso de sucesso, a API retorna os dados da sessão e
+ *       configura o cookie de autenticação, conforme a implementação do backend.
+ *     tags:
+ *       - Autenticação
+ *
  *     requestBody:
  *       required: true
  *       content:
@@ -49,20 +56,49 @@ const TableStatus = require("../../../infra/repositories/TableStatusRepositoryMo
  *             properties:
  *               email:
  *                 type: string
+ *                 format: email
  *                 example: admin@email.com
  *               password:
  *                 type: string
+ *                 format: password
  *                 example: "123456"
+ *
  *     responses:
  *       200:
- *         description: Login realizado com sucesso
+ *         description: Login realizado com sucesso.
+ *         headers:
+ *           Set-Cookie:
+ *             description: Cookie de autenticação, se configurado pelo backend.
+ *             schema:
+ *               type: string
+ *         content:
+ *           application/json:
+ *             example:
+ *               success: true
+ *               message: Login realizado com sucesso.
+ *
+ *       400:
+ *         description: Dados obrigatórios não informados ou inválidos.
+ *
  *       401:
- *         description: Credenciais inválidas
+ *         description: Credenciais inválidas.
+ *
+ *       429:
+ *         description: Muitas tentativas de login. Aguarde antes de tentar novamente.
+ *
+ *       500:
+ *         description: Erro interno do servidor.
  */
-router.post("/auth/login", (req, res) => {
-  console.log("🔥 LOGIN REALMENTE FOI CHAMADO");
-  return ProductController.login(req, res);
-});
+
+router.post(
+  "/auth/login",
+  loginRateLimit,
+  (req, res) => {
+    console.log("🔥 LOGIN REALMENTE FOI CHAMADO");
+
+    return ProductController.login(req, res);
+  }
+);
 
 /**
  * @swagger
