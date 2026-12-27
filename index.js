@@ -114,7 +114,6 @@ const httpRequestDurationMicroseconds = new client.Histogram({
 });
 
 /**
->>>>>>> 04c4a5a (versao 2k)
  * Instância principal da aplicação Express.
  * @type {import("express").Express}
  */
@@ -253,9 +252,6 @@ app.use(
     authMiddleware: authMiddleware,
   })
 );
-
-app.use("/kitchen", kitchenRoutes);
-
 
 /**
  * =========================
@@ -433,6 +429,8 @@ const kitchenRoutes = createKitchenRoutes({
 });
 
 app.set("kitchenSocket", kitchenSocket);
+
+app.use("/kitchen", kitchenRoutes);
 
 /**
  * Inicia o servidor HTTP (Alterado de app.listen para server.listen)
