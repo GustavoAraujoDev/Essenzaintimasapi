@@ -1,10 +1,12 @@
 
+"use strict";
+
 /**
  * @file KitchenSocket.js
- * @description Gerencia a comunicação em tempo real do KDS.
+ * @description Gerencia os eventos em tempo real do KDS.
  *
- * Cada conexão é vinculada à empresa do usuário autenticado.
- * O cliente não escolhe livremente a sala à qual deseja entrar.
+ * Utiliza o namespace /kitchen para não interferir
+ * no Socket.IO utilizado pelo agente de impressão.
  */
 
 function createKitchenSocket({
@@ -16,50 +18,59 @@ function createKitchenSocket({
   }
 
   if (typeof resolveKitchenIdentity !== "function") {
-    throw new Error("Resolver de identidade da cozinha inválido.");
+    throw new Error("Resolver de identidade inválido.");
   }
 
+  // Namespace exclusivo da cozinha.
+  const kitchen = io.of("/kitchen");
+
   /**
-   * Autentica e identifica o usuário antes de conectar.
+   * Autenticação antes de permitir a conexão.
    */
-  io.use(async (socket, next) => {
+  kitchen.use(async (socket, next) => {
     try {
       const identity = await resolveKitchenIdentity(socket);
 
-      if (!identity || !identity.companyId) {
+      if (!identity || !identity.companyId || !identity.userId) {
         return next(new Error("Acesso não autorizado à cozinha."));
       }
 
-      socket.data.userId = identity.userId;
-      socket.data.companyId = identity.companyId;
+      socket.data.userId = String(identity.userId);
+      socket.data.companyId = String(identity.companyId);
+      socket.data.role = identity.role;
 
-      next();
+      return next();
     } catch (error) {
-      next(new Error("Falha na autenticação do Socket."));
+      return next(new Error("Falha na autenticação da cozinha."));
     }
   });
 
   /**
-   * Conecta o usuário à sala exclusiva da empresa.
+   * Conexão autenticada.
    */
-  io.on("connection", (socket) => {
-    const companyId = String(socket.data.companyId);
+  kitchen.on("connection", (socket) => {
+    const companyId = socket.data.companyId;
+
     const room = `kitchen:company:${companyId}`;
 
     socket.join(room);
 
-    socket.on("disconnect", () => {
-      // O Socket.IO remove automaticamente o socket das salas.
+    console.log(
+      `[KDS] Usuário ${socket.data.userId} conectado à cozinha da empresa ${companyId}.`
+    );
+
+    socket.on("disconnect", (reason) => {
+      console.log(`[KDS] Conexão encerrada: ${reason}`);
     });
   });
 
   /**
-   * Emite um novo pedido para a cozinha da empresa.
+   * Emite novo pedido.
    */
   function emitNewOrder(companyId, pedido) {
     if (!companyId || !pedido) return;
 
-    io.to(`kitchen:company:${companyId}`).emit(
+    kitchen.to(`kitchen:company:${companyId}`).emit(
       "kitchen:order:new",
       pedido
     );
@@ -71,7 +82,7 @@ function createKitchenSocket({
   function emitOrderUpdated(companyId, pedido) {
     if (!companyId || !pedido) return;
 
-    io.to(`kitchen:company:${companyId}`).emit(
+    kitchen.to(`kitchen:company:${companyId}`).emit(
       "kitchen:order:updated",
       pedido
     );
@@ -83,19 +94,19 @@ function createKitchenSocket({
   function emitItemUpdated(companyId, data) {
     if (!companyId || !data) return;
 
-    io.to(`kitchen:company:${companyId}`).emit(
+    kitchen.to(`kitchen:company:${companyId}`).emit(
       "kitchen:item:updated",
       data
     );
   }
 
   /**
-   * Emite aviso de pedido pronto.
+   * Emite pedido pronto.
    */
   function emitOrderReady(companyId, pedido) {
     if (!companyId || !pedido) return;
 
-    io.to(`kitchen:company:${companyId}`).emit(
+    kitchen.to(`kitchen:company:${companyId}`).emit(
       "kitchen:order:ready",
       pedido
     );
