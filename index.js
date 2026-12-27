@@ -33,8 +33,8 @@ const AuthMiddleware = require("./interfaces/http/auth/AuthMiddleware");
 const JwtService = require("./interfaces/http/auth/JwtService");
 const jwtService = new JwtService();
 const {ProductRepositoryMongo, ProductModel} = require("./infra/repositories/productRepositoryMongo");
-const { PedidoRepositoryMongo } = require("./infra/repositories/PedidoRepositoryMongo");
-
+const { PedidoRepositoryMongo } = require("./infra/repositories/pedidoRepositoryMongo");
+const pedidoRepository = new PedidoRepositoryMongo();
 const CriarVendaPDVUseCase = require("./application/use-cases/CriarVendaPDVUseCase");
 const CancelarVendaPDVUseCase = require("./application/use-cases/CancelarVendaPDVUseCase");
 const VendaRepositoryMongo = require(
