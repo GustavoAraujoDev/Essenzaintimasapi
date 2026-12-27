@@ -8,7 +8,7 @@ const DeletePedidoUseCase = require("../../../application/use-cases/DeletePedido
 const Pedido = require("../../../domain/entities/Pedido");
 // Importa a biblioteca no topo do arquivo do seu controller
 const sanitizeHtml = require("sanitize-html");
-const PedidoRepositoryMongo = require("../../../infra/repositories/pedidoRepositoryMongo");
+const { PedidoRepositoryMongo } = require("../../../infra/repositories/pedidoRepositoryMongo");
 const legalVersions = require("../../../constants/legalDocs"); // Ajuste o caminho conforme sua estrutura
 const {
   ProductRepositoryMongo,
