@@ -24,6 +24,26 @@ const itemSchema = new mongoose.Schema({
   totalPrice: { type: Number, required: true },
   extras: [{ type: String }],
   notes: String,
+  const itemSchema = new mongoose.Schema({
+  productId: { type: String, required: true },
+  name: { type: String, required: true },
+  category: { type: String, required: true },
+  size: { type: String, required: true },
+  quantity: { type: Number, required: true },
+  unitPrice: { type: Number, required: true },
+  totalPrice: { type: Number, required: true },
+  extras: [{ type: String }],
+  notes: String,
+
+  // Controle operacional da cozinha
+  kitchenStatus: {
+    type: String,
+    enum: ["PENDING", "PREPARING", "READY"],
+    default: "PENDING"
+  },
+
+  startedAt: Date,
+  readyAt: Date
 });
 
 const pedidoSchema = new mongoose.Schema(
