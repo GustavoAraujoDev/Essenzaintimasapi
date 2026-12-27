@@ -35,15 +35,38 @@ const itemSchema = new mongoose.Schema({
   extras: [{ type: String }],
   notes: String,
 
-  // Controle operacional da cozinha
+  // Controle individual de produção da cozinha
+
   kitchenStatus: {
+
     type: String,
+
     enum: ["PENDING", "PREPARING", "READY"],
-    default: "PENDING"
+
+    default: "PENDING",
+
+    index: true
+
   },
 
-  startedAt: Date,
-  readyAt: Date
+  // Controle de tempo de produção
+
+  startedAt: {
+
+    type: Date,
+
+    default: null
+
+  },
+
+  readyAt: {
+
+    type: Date,
+
+    default: null
+
+  }
+
 });
 
 const pedidoSchema = new mongoose.Schema(
@@ -234,4 +257,4 @@ class PedidoRepositoryMongo extends PedidoRepository {
   }
 }
 
-module.exports = PedidoRepositoryMongo;
+module.exports = { PedidoRepositoryMongo, PedidoModel }
