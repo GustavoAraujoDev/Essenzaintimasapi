@@ -49,29 +49,7 @@ const createKitchenRoutes = require("./interfaces/http/routes/KitchenRoutes");
 const KitchenService = require("./domain/services/KitchenService");
 const KitchenController = require("./interfaces/http/controllers/KitchenController");
 
-// ========================================
-// KDS - SOCKET DA COZINHA
-// ========================================
 
-const kitchenSocket = createKitchenSocket({
-  io,
-  resolveKitchenIdentity
-});
-
-// 2. Agora sim passe para o service
-const kitchenService = new KitchenService(
-    pedidoRepository,
-    kitchenSocket
-);
-
-const kitchenController = new KitchenController(
-    kitchenService
-);
-
-const kitchenRoutes = createKitchenRoutes({
-    kitchenController,
-    authMiddleware
-});
 // Importe também o repositório e o caso de uso de cancelamento
 
 // usando os caminhos reais do seu projeto.
@@ -430,7 +408,29 @@ async function resolveKitchenIdentity(socket) {
 // ========================================
 // KDS - SOCKET DA COZINHA
 // ========================================
+// ========================================
+// KDS - SOCKET DA COZINHA
+// ========================================
 
+const kitchenSocket = createKitchenSocket({
+  io,
+  resolveKitchenIdentity
+});
+
+// 2. Agora sim passe para o service
+const kitchenService = new KitchenService(
+    pedidoRepository,
+    kitchenSocket
+);
+
+const kitchenController = new KitchenController(
+    kitchenService
+);
+
+const kitchenRoutes = createKitchenRoutes({
+    kitchenController,
+    authMiddleware
+});
 
 app.set("kitchenSocket", kitchenSocket);
 
