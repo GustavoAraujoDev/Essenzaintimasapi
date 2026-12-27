@@ -41,6 +41,9 @@ const VendaRepositoryMongo = require(
 const { globalRateLimit } = require("./interfaces/http/middlewares/rate-limit.middleware");
 const VendaModel = VendaRepositoryMongo.VendaModel;
 const { eventDispatcher } = require("./bootstrap/container");
+const createKitchenSocket = require(
+  "./Sockets/KitchenSocket"
+);
 // Importe também o repositório e o caso de uso de cancelamento
 
 // usando os caminhos reais do seu projeto.
@@ -306,6 +309,104 @@ io.on("connection", (socket) => {
 // 🔌 3. Disponibilizar o socketLojaAtivo globalmente no Express
 app.set("io", io);
 app.set("getSocketLoja", () => socketLojaAtivo);
+
+// ========================================
+// KDS - AUTENTICAÇÃO DO SOCKET
+// ========================================
+
+async function resolveKitchenIdentity(socket) {
+  const token = socket.handshake.auth?.token;
+
+  if (!token) {
+    throw new Error("TOKEN_MISSING");
+  }
+
+  let payload;
+
+  try {
+    payload = jwtService.verifyAccessToken(token);
+  } catch (error) {
+    throw new Error("TOKEN_INVALID");
+  }
+
+  if (
+    payload?.type !== "USER" ||
+    typeof payload.sub !== "string" ||
+    !payload.sub.trim() ||
+    typeof payload.companyId !== "string" ||
+    !payload.companyId.trim()
+  ) {
+    throw new Error("TOKEN_PAYLOAD_INVALID");
+  }
+
+  const userId = payload.sub;
+  const companyId = payload.companyId;
+
+  const user = await userRepository.findById(userId);
+
+  if (!user || user.status !== "ACTIVE") {
+    throw new Error("USER_INACTIVE");
+  }
+
+  const membership =
+    await membershipRepository.buscarPorUserECompany(
+      String(user.id),
+      companyId
+    );
+
+  if (!membership || membership.status !== "ACTIVE") {
+    throw new Error("MEMBERSHIP_INVALID");
+  }
+
+  const membershipRole = String(membership.role || "")
+    .trim()
+    .toUpperCase();
+
+  const roleMap = {
+    OWNER: "ADMIN",
+    ADMIN: "ADMIN",
+    STAFF: "EMPLOYEE"
+  };
+
+  const effectiveRole = roleMap[membershipRole];
+
+  if (!effectiveRole) {
+    throw new Error("INVALID_MEMBERSHIP_ROLE");
+  }
+
+  const globalRole = String(user.role || "")
+    .trim()
+    .toUpperCase();
+
+  const compatibleRoles = {
+    ADMIN: ["OWNER", "ADMIN"],
+    EMPLOYEE: ["STAFF"]
+  };
+
+  if (
+    !compatibleRoles[globalRole] ||
+    !compatibleRoles[globalRole].includes(membershipRole)
+  ) {
+    throw new Error("MEMBERSHIP_ROLE_MISMATCH");
+  }
+
+  return {
+    userId: String(user.id),
+    companyId: String(membership.companyId),
+    role: effectiveRole
+  };
+}
+
+// ========================================
+// KDS - SOCKET DA COZINHA
+// ========================================
+
+const kitchenSocket = createKitchenSocket({
+  io,
+  resolveKitchenIdentity
+});
+
+app.set("kitchenSocket", kitchenSocket);
 
 /**
  * Inicia o servidor HTTP (Alterado de app.listen para server.listen)
