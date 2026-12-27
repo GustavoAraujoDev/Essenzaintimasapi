@@ -15,7 +15,7 @@
  * @author PraFood
  */
 
-const KitchenValidator = require("../../apllication/validators/KitchenValidator");
+const KitchenValidator = require("../../application/validators/KitchenValidator");
 
 class KitchenService {
 
