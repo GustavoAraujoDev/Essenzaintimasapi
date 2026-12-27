@@ -46,21 +46,16 @@ const { eventDispatcher } = require("./bootstrap/container");
 const createKitchenSocket = require(
   "./Sockets/KitchenSockets"
 );
+const createKitchenSocket = require("./Sockets/KitchenSockets");
 // KDS - Kitchen Display System
-const createKitchenRoutes = require(
-    "./interfaces/http/routes/KitchenRoutes"
-);
+const createKitchenRoutes = require("./interfaces/http/routes/KitchenRoutes");
+const KitchenService = require("./domain/services/KitchenService");
+const KitchenController = require("./interfaces/http/controllers/KitchenController");
 
-const KitchenService = require(
-    "./domain/services/KitchenService"
-);
+// 1. Crie/inicialize o socket antes de usar
+const kitchenSocket = createKitchenSocket(io); // ou sem argumento, conforme o seu arquivo
 
-const KitchenController = require(
-    "./interfaces/http/controllers/KitchenController"
-);
-
-// KDS - Kitchen Display System
-
+// 2. Agora sim passe para o service
 const kitchenService = new KitchenService(
     pedidoRepository,
     kitchenSocket
