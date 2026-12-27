@@ -245,6 +245,62 @@ class PedidoRepositoryMongo extends PedidoRepository {
     if (!pedido) throw new Error("Pedido não encontrado");
     return pedido;
   }
+  
+  // ========================================
+  // KDS - COZINHA
+  // ========================================
+
+  _filtroPedido(companyId, pedidoId) {
+    const base = mongoose.Types.ObjectId.isValid(pedidoId)
+      ? { $or: [{ _id: pedidoId }, { id: pedidoId }] }
+      : { id: pedidoId };
+
+    return companyId ? { companyId, ...base } : base;
+  }
+
+  async listarPedidosCozinha(companyId) {
+    const filtro = companyId
+      ? { companyId, status: { $in: ["CREATED", "CONFIRMED", "PREPARING"] } }
+      : { status: { $in: ["CREATED", "CONFIRMED", "PREPARING"] } };
+
+    return await PedidoModel.find(filtro).sort({ createdAt: 1 });
+  }
+
+  async buscarPedidoCozinha(companyId, pedidoId) {
+    return await PedidoModel.findOne(this._filtroPedido(companyId, pedidoId));
+  }
+
+  async atualizarStatusCozinha(companyId, pedidoId, statusAtual, novoStatus) {
+    const filtro = {
+      ...this._filtroPedido(companyId, pedidoId),
+      status: statusAtual,
+    };
+
+    return await PedidoModel.findOneAndUpdate(
+      filtro,
+      {
+        $set: { status: novoStatus },
+        $push: { rastreamento: { status: novoStatus } },
+      },
+      { new: true }
+    );
+  }
+
+  async atualizarItemCozinha(companyId, pedidoId, itemId, statusAtual, novoStatus) {
+    const filtro = {
+      ...this._filtroPedido(companyId, pedidoId),
+      "itens._id": itemId,
+    };
+
+    filtro["itens.kitchenStatus"] =
+      statusAtual === null ? { $in: [null, undefined] } : statusAtual;
+
+    return await PedidoModel.findOneAndUpdate(
+      filtro,
+      { $set: { "itens.$.kitchenStatus": novoStatus } },
+      { new: true }
+    );
+  }
 }
 
 module.exports = { PedidoRepositoryMongo, PedidoModel }
