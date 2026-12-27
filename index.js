@@ -47,8 +47,7 @@ const createKitchenSocket = require(
   "./Sockets/KitchenSockets"
 );
 const createKitchenSocket = require("./Sockets/KitchenSockets");
-// KDS - Kitchen Display System
-const createKitchenRoutes = require("./interfaces/http/routes/KitchenRoutes");
+// KDS - Kitchen Display Systes
 const KitchenService = require("./domain/services/KitchenService");
 const KitchenController = require("./interfaces/http/controllers/KitchenController");
 
