@@ -49,8 +49,14 @@ const createKitchenRoutes = require("./interfaces/http/routes/KitchenRoutes");
 const KitchenService = require("./domain/services/KitchenService");
 const KitchenController = require("./interfaces/http/controllers/KitchenController");
 
-// 1. Crie/inicialize o socket antes de usar
-const kitchenSocket = createKitchenSocket(io); // ou sem argumento, conforme o seu arquivo
+// ========================================
+// KDS - SOCKET DA COZINHA
+// ========================================
+
+const kitchenSocket = createKitchenSocket({
+  io,
+  resolveKitchenIdentity
+});
 
 // 2. Agora sim passe para o service
 const kitchenService = new KitchenService(
@@ -425,10 +431,6 @@ async function resolveKitchenIdentity(socket) {
 // KDS - SOCKET DA COZINHA
 // ========================================
 
-const kitchenSocket = createKitchenSocket({
-  io,
-  resolveKitchenIdentity
-});
 
 app.set("kitchenSocket", kitchenSocket);
 
