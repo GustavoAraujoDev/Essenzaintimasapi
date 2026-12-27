@@ -1,8 +1,9 @@
 
+"use strict";
+
 /**
  * @file KitchenService.js
- * @description Centraliza as regras de negócio do módulo
- * Kitchen Display System (KDS) do PraFood.
+ * @description Centraliza as regras de negócio do módulo KDS.
  *
  * Responsabilidades:
  * - Gerenciar o fluxo operacional dos pedidos.
@@ -10,35 +11,46 @@
  * - Validar transições de status.
  * - Identificar automaticamente pedidos concluídos.
  * - Garantir isolamento por estabelecimento.
- *
- * @module KitchenService
- * @author PraFood
+ * - Emitir atualizações em tempo real pelo Socket.IO.
  */
 
 const KitchenValidator = require("../../application/validators/KitchenValidator");
 
 class KitchenService {
 
-  constructor(pedidoRepository) {
+  constructor(pedidoRepository, kitchenSocket = null) {
     if (!pedidoRepository) {
       throw new Error("PedidoRepository é obrigatório.");
     }
 
     this.pedidoRepository = pedidoRepository;
+    this.kitchenSocket = kitchenSocket;
   }
 
   /**
-   * Cria erros padronizados para a camada HTTP.
+   * Emite eventos sem comprometer a operação principal.
    */
+  emitirEvento(evento, companyId, data) {
+    if (!this.kitchenSocket) return;
+
+    try {
+      const metodo = this.kitchenSocket[evento];
+
+      if (typeof metodo === "function") {
+        metodo.call(this.kitchenSocket, companyId, data);
+      }
+    } catch (error) {
+      // Falha na emissão não desfaz uma operação já salva.
+      console.error("[KDS] Erro ao emitir evento:", error.message);
+    }
+  }
+
   criarErro(mensagem, statusCode = 400) {
     const error = new Error(mensagem);
     error.statusCode = statusCode;
     return error;
   }
 
-  /**
-   * Valida os identificadores da operação.
-   */
   validarIdentificadores(companyId, pedidoId) {
     if (!companyId || !pedidoId) {
       throw this.criarErro(
@@ -108,6 +120,8 @@ class KitchenService {
       );
     }
 
+    this.emitirEvento("emitOrderUpdated", companyId, atualizado);
+
     return atualizado;
   }
 
@@ -143,23 +157,15 @@ class KitchenService {
       );
     }
 
+    this.emitirEvento("emitOrderUpdated", companyId, atualizado);
+
     return atualizado;
   }
 
   /**
    * Atualiza o status individual de um produto.
-   *
-   * @param {string} companyId
-   * @param {string} pedidoId
-   * @param {string} itemId
-   * @param {string} novoStatus
    */
-  async atualizarItem(
-    companyId,
-    pedidoId,
-    itemId,
-    novoStatus
-  ) {
+  async atualizarItem(companyId, pedidoId, itemId, novoStatus) {
     this.validarIdentificadores(companyId, pedidoId);
 
     if (!itemId) {
@@ -200,8 +206,7 @@ class KitchenService {
       );
     }
 
-    // O pedido precisa entrar em PREPARING antes
-    // de iniciar a produção individual dos produtos.
+    // Inicia o pedido antes de atualizar o produto.
     if (pedido.status === "CONFIRMED") {
       const iniciado =
         await this.pedidoRepository.atualizarStatusCozinha(
@@ -235,7 +240,19 @@ class KitchenService {
       );
     }
 
-    // A conclusão do pedido depende de todos os produtos.
+    const itemAtualizado = atualizado.itens.find(
+      (produto) => produto._id.toString() === itemId
+    );
+
+    this.emitirEvento("emitItemUpdated", companyId, {
+      pedidoId,
+      itemId,
+      kitchenStatus: novoStatus,
+      item: itemAtualizado,
+      pedido: atualizado
+    });
+
+    // Verifica se todos os produtos estão prontos.
     if (
       atualizado.itens.length > 0 &&
       atualizado.itens.every(
@@ -257,8 +274,13 @@ class KitchenService {
         );
       }
 
+      this.emitirEvento("emitOrderUpdated", companyId, concluido);
+      this.emitirEvento("emitOrderReady", companyId, concluido);
+
       return concluido;
     }
+
+    this.emitirEvento("emitOrderUpdated", companyId, atualizado);
 
     return atualizado;
   }
@@ -306,6 +328,9 @@ class KitchenService {
         409
       );
     }
+
+    this.emitirEvento("emitOrderUpdated", companyId, atualizado);
+    this.emitirEvento("emitOrderReady", companyId, atualizado);
 
     return atualizado;
   }
