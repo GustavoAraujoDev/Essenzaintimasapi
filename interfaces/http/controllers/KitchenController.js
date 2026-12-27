@@ -175,7 +175,7 @@ class KitchenController {
       const pedidoId = this.obterPedidoId(req);
 
       const { itemId } = req.params;
-      const { kitchenStatus } = req.body || {};
+const kitchenStatus = req.body?.kitchenStatus;
 
       if (!itemId) {
         return res.status(400).json({
