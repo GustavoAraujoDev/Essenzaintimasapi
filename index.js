@@ -318,8 +318,31 @@ app.set("getSocketLoja", () => socketLojaAtivo);
 // KDS - AUTENTICAÇÃO DO SOCKET
 // ========================================
 
+function extractAccessTokenFromSocket(socket) {
+  const authToken = socket.handshake?.auth?.token;
+  if (typeof authToken === "string" && authToken.trim()) {
+    return authToken.trim();
+  }
+
+  const cookieHeader = socket.handshake?.headers?.cookie;
+  if (typeof cookieHeader !== "string" || !cookieHeader) {
+    return null;
+  }
+
+  const match = cookieHeader.match(/(?:^|;\s*)accessToken=([^;]+)/);
+  if (!match) {
+    return null;
+  }
+
+  try {
+    return decodeURIComponent(match[1]).trim() || null;
+  } catch {
+    return match[1].trim() || null;
+  }
+}
+
 async function resolveKitchenIdentity(socket) {
-  const token = socket.handshake.auth?.token;
+  const token = extractAccessTokenFromSocket(socket);
 
   if (!token) {
     throw new Error("TOKEN_MISSING");
@@ -401,9 +424,6 @@ async function resolveKitchenIdentity(socket) {
   };
 }
 
-// ========================================
-// KDS - SOCKET DA COZINHA
-// ========================================
 // ========================================
 // KDS - SOCKET DA COZINHA
 // ========================================
