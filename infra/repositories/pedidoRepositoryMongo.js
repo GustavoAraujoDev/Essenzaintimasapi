@@ -14,16 +14,6 @@ const consentimentoSchema = new mongoose.Schema({
   createdAt: { type: Date, default: Date.now },
 });
 
-const itemSchema = new mongoose.Schema({
-  productId: { type: String, required: true },
-  name: { type: String, required: true },
-  category: { type: String, required: true },
-  size: { type: String, required: true },
-  quantity: { type: Number, required: true },
-  unitPrice: { type: Number, required: true },
-  totalPrice: { type: Number, required: true },
-  extras: [{ type: String }],
-  notes: String,
   const itemSchema = new mongoose.Schema({
   productId: { type: String, required: true },
   name: { type: String, required: true },
