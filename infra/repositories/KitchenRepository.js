@@ -11,7 +11,7 @@
  */
 
 const mongoose = require("mongoose");
-const PedidoModel = require("..//PedidoModel");
+const { PedidoModel } = require("./PedidoRepositoryMongo");
 
 class KitchenRepository {
 
