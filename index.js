@@ -44,6 +44,18 @@ const { eventDispatcher } = require("./bootstrap/container");
 const createKitchenSocket = require(
   "./Sockets/KitchenSocket"
 );
+// KDS - Kitchen Display System
+const createKitchenRoutes = require(
+    "./interfaces/http/routes/KitchenRoutes"
+);
+
+const KitchenService = require(
+    "./domain/services/KitchenService"
+);
+
+const KitchenController = require(
+    "./interfaces/http/controllers/KitchenController"
+);
 // Importe também o repositório e o caso de uso de cancelamento
 
 // usando os caminhos reais do seu projeto.
