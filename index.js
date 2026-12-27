@@ -42,7 +42,7 @@ const { globalRateLimit } = require("./interfaces/http/middlewares/rate-limit.mi
 const VendaModel = VendaRepositoryMongo.VendaModel;
 const { eventDispatcher } = require("./bootstrap/container");
 const createKitchenSocket = require(
-  "./Sockets/KitchenSocket"
+  "./Sockets/KitchenSockets"
 );
 // KDS - Kitchen Display System
 const createKitchenRoutes = require(
