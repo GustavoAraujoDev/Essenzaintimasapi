@@ -56,6 +56,22 @@ const KitchenService = require(
 const KitchenController = require(
     "./interfaces/http/controllers/KitchenController"
 );
+
+// KDS - Kitchen Display System
+
+const kitchenService = new KitchenService(
+    pedidoRepository,
+    kitchenSocket
+);
+
+const kitchenController = new KitchenController(
+    kitchenService
+);
+
+const kitchenRoutes = createKitchenRoutes({
+    kitchenController,
+    authMiddleware
+});
 // Importe também o repositório e o caso de uso de cancelamento
 
 // usando os caminhos reais do seu projeto.
@@ -259,6 +275,8 @@ app.use(
     authMiddleware: authMiddleware,
   })
 );
+
+app.use("/kitchen", kitchenRoutes);
 
 
 /**
